@@ -24,6 +24,7 @@
   align-self: end;
   margin-inline: calc(-1 * var(--legacy-nav-inset));
   border-bottom: 2px solid #4b5563;
+  translate: 0 -4px;
   pointer-events: none;
 }
 
