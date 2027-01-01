@@ -1,26 +1,27 @@
-FROM node:24-alpine AS development-dependencies-env
-RUN corepack enable && corepack prepare pnpm@11.1.0 --activate
-COPY . /app
+FROM node:24-alpine AS dependencies
+ENV COREPACK_NPM_REGISTRY=https://registry.npmjs.org \
+    pnpm_config_registry=https://registry.npmjs.org
+RUN corepack enable && mkdir /app && chown node:node /app
 WORKDIR /app
+USER node
+COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+
+FROM dependencies AS build
 RUN pnpm install --frozen-lockfile
-
-FROM node:24-alpine AS production-dependencies-env
-RUN corepack enable && corepack prepare pnpm@11.1.0 --activate
-COPY ./package.json pnpm-lock.yaml pnpm-workspace.yaml /app/
-WORKDIR /app
-RUN pnpm install --frozen-lockfile --prod
-
-FROM node:24-alpine AS build-env
-RUN corepack enable && corepack prepare pnpm@11.1.0 --activate
-COPY . /app/
-COPY --from=development-dependencies-env /app/node_modules /app/node_modules
-WORKDIR /app
+COPY --chown=node:node . .
 RUN pnpm run build
 
+FROM dependencies AS production-dependencies
+RUN pnpm install --frozen-lockfile --prod
+
 FROM node:24-alpine AS production
-RUN corepack enable && corepack prepare pnpm@11.1.0 --activate
-COPY ./package.json pnpm-lock.yaml pnpm-workspace.yaml /app/
-COPY --from=production-dependencies-env /app/node_modules /app/node_modules
-COPY --from=build-env /app/build /app/build
+ENV NODE_ENV=production \
+    HOST=0.0.0.0 \
+    PORT=8080
 WORKDIR /app
-CMD ["pnpm", "run", "start"]
+COPY package.json ./
+COPY --from=production-dependencies /app/node_modules ./node_modules
+COPY --from=build /app/build ./build
+USER node
+EXPOSE 8080
+CMD ["./node_modules/.bin/react-router-serve", "./build/server/index.js"]

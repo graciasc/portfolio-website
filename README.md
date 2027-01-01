@@ -1,87 +1,44 @@
-# Welcome to React Router!
+# Gracias Claude — Portfolio
 
-A modern, production-ready template for building full-stack React applications using React Router.
+The original portfolio remains at `/`. The header’s **V2** link opens the redesigned portfolio at `/v2`, with individual share links under `/v2/projects/`. The original `/about`, `/resume`, and resume PDF URLs still work.
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/remix-run/react-router-templates/tree/main/default)
+## Develop and verify
 
-## Features
+Use Node from `.tool-versions` and pnpm from `package.json`.
 
-- 🚀 Server-side rendering
-- ⚡️ Hot Module Replacement (HMR)
-- 📦 Asset bundling and optimization
-- 🔄 Data loading and mutations
-- 🔒 TypeScript by default
-- 🎉 TailwindCSS for styling
-- 📖 [React Router docs](https://reactrouter.com/)
-
-## Getting Started
-
-### Installation
-
-Install the dependencies:
-
-```bash
-npm install
+```sh
+corepack enable
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-### Development
-
-Start the development server with HMR:
-
-```bash
-npm run dev
+```sh
+pnpm typecheck
+pnpm build
+pnpm exec playwright install chromium
+pnpm test:e2e
 ```
 
-Your application will be available at `http://localhost:5173`.
+The browser tests run against the production build. Use `docker compose up --build` to try the Fly container at `http://localhost:8080/v2`; `/healthz` is the health endpoint.
 
-## Building for Production
+## Deploy to Fly.io
 
-Create a production build:
+The existing app is `portfolio-website-9-paiq`. To deploy from a reviewed checkout:
 
-```bash
-npm run build
+```sh
+flyctl auth login
+flyctl deploy --remote-only
 ```
 
-## Deployment
+To enable the GitHub deployment workflow, create an app-scoped deploy token and store it as `FLY_API_TOKEN` in the GitHub `Production` environment. Refresh it before expiry:
 
-### Docker Deployment
-
-To build and run using Docker:
-
-```bash
-docker build -t my-app .
-
-# Run the container
-docker run -p 3000:3000 my-app
+```sh
+(
+  set -eu
+  token=$(flyctl tokens create deploy -a portfolio-website-9-paiq -x 720h)
+  test -n "$token"
+  printf '%s' "$token" | gh secret set FLY_API_TOKEN --env Production --repo graciasc/portfolio-website
+)
 ```
 
-The containerized application can be deployed to any platform that supports Docker, including:
-
-- AWS ECS
-- Google Cloud Run
-- Azure Container Apps
-- Digital Ocean App Platform
-- Fly.io
-- Railway
-
-### DIY Deployment
-
-If you're familiar with deploying Node applications, the built-in app server is production-ready.
-
-Make sure to deploy the output of `npm run build`
-
-```
-├── package.json
-├── package-lock.json (or pnpm-lock.yaml, or bun.lockb)
-├── build/
-│   ├── client/    # Static assets
-│   └── server/    # Server-side code
-```
-
-## Styling
-
-This template comes with [Tailwind CSS](https://tailwindcss.com/) already configured for a simple default starting experience. You can use whatever CSS framework you prefer.
-
----
-
-Built with ❤️ using React Router.
+The workflow deploys from `main` only after checks pass on that commit. If the old Fly GitHub integration is still active, use one deployment mechanism to avoid duplicate releases.

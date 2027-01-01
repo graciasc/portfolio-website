@@ -1,1 +1,5 @@
-export { default, meta } from "./_index";
+import { redirect } from "react-router";
+
+export function loader() {
+  return redirect("/", 308);
+}

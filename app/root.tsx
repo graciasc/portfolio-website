@@ -1,45 +1,61 @@
-import {
-  isRouteErrorResponse,
-  Links,
-  Meta,
-  Outlet,
-  Scripts,
-  ScrollRestoration,
-} from "react-router";
-
-import type { Route } from "./+types/root";
+import { ArrowLeft } from "lucide-react";
+import { useEffect, useRef, type ReactNode } from "react";
+import { isRouteErrorResponse, Link, Links, matchRoutes, Meta, Outlet, Scripts, ScrollRestoration, useLocation } from "react-router";
 import { Footer } from "./components/Footer";
+import { LegacyNav } from "./components/legacy-nav";
 import { Nav } from "./components/Nav";
+import { Button } from "./components/ui/button";
+import type { Route } from "./+types/root";
+import "@fontsource-variable/azeret-mono";
+import "@fontsource-variable/space-grotesk";
 import "./app.css";
 
 export const links: Route.LinksFunction = () => [
-  { rel: "preconnect", href: "https://fonts.googleapis.com" },
-  {
-    rel: "preconnect",
-    href: "https://fonts.gstatic.com",
-    crossOrigin: "anonymous",
-  },
-  {
-    rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap",
-  },
-  {
-    rel: "stylesheet",
-    href: "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css",
-  },
+  { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
 ];
 
-export function Layout({ children }: { children: React.ReactNode }) {
+const versionRoutes = [{ path: "/v2/*" }];
+
+function isRedesigned(pathname: string) {
+  return matchRoutes(versionRoutes, pathname) !== null;
+}
+
+function useNavigationFocus() {
+  const { hash, key } = useLocation();
+  const previousKey = useRef(key);
+
+  useEffect(() => {
+    if (previousKey.current === key) return;
+    previousKey.current = key;
+    const target = hash === "#work" ? "work" : "main-content";
+    document.getElementById(target)?.focus({ preventScroll: true });
+  }, [hash, key]);
+}
+
+export function Layout({ children }: { children: ReactNode }) {
+  const redesigned = isRedesigned(useLocation().pathname);
+  useNavigationFocus();
+
   return (
     <html lang="en">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content={redesigned ? "#121410" : "#ffffff"} />
         <Meta />
         <Links />
       </head>
-      <body>
+      <body className={redesigned ? "v2-site" : "legacy-site"}>
+        <a className="skip-link" href="#main-content">Skip to content</a>
+        {redesigned ? <Nav /> : <LegacyNav />}
         {children}
+        {redesigned ? <Footer /> : (
+          <footer className="legacy-footer">
+            <span>Made by <strong>Gracias</strong></span>
+            <a href="https://github.com/graciasc" target="_blank" rel="noreferrer">GitHub</a>
+            <a href="https://www.linkedin.com/in/gracias-claude/" target="_blank" rel="noreferrer">LinkedIn</a>
+          </footer>
+        )}
         <ScrollRestoration />
         <Scripts />
       </body>
@@ -48,40 +64,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  return (
-    <>
-      <Nav />
-      <Outlet />
-      <Footer />
-    </>
-  );
+  return <Outlet />;
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  let message = "Oops!";
-  let details = "An unexpected error occurred.";
-  let stack: string | undefined;
-
-  if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? "404" : "Error";
-    details =
-      error.status === 404
-        ? "The requested page could not be found."
-        : error.statusText || details;
-  } else if (import.meta.env.DEV && error && error instanceof Error) {
-    details = error.message;
-    stack = error.stack;
-  }
+  const notFound = isRouteErrorResponse(error) && error.status === 404;
+  const home = isRedesigned(useLocation().pathname) ? "/v2" : "/";
 
   return (
-    <main className="pt-16 p-4 container mx-auto">
-      <h1>{message}</h1>
-      <p>{details}</p>
-      {stack && (
-        <pre className="w-full p-4 overflow-x-auto">
-          <code>{stack}</code>
-        </pre>
-      )}
+    <main id="main-content" tabIndex={-1} className="shell inner-page">
+      <title>{notFound ? "Page not found | Gracias Claude" : "Error | Gracias Claude"}</title>
+      <p className="eyebrow section-kicker">{notFound ? "404 / Lost signal" : "Unexpected error"}</p>
+      <h1>{notFound ? "Page not found." : "Something went wrong."}</h1>
+      <p className="page-lede">{notFound ? "That address doesn’t lead to a page on this site." : "You can return home and try again."}</p>
+      <div className="button-row"><Button asChild><Link to={home}><ArrowLeft size={17} aria-hidden="true" /> Back to home</Link></Button></div>
     </main>
   );
 }

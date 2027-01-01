@@ -1,127 +1,93 @@
-import { useState } from "react";
-import { Link } from "react-router";
+import * as Dialog from "@radix-ui/react-dialog";
+import { ArrowUpRight, Menu, X } from "lucide-react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { Link, NavLink } from "react-router";
+import { Button } from "./ui/button";
+
+const desktopMedia = "(min-width: 55rem)";
+
+const pages = [
+  { label: "Work", to: "/v2#work" },
+  { label: "About", to: "/v2/about" },
+  { label: "Resume", to: "/v2/resume" },
+  { label: "V1", to: "/" },
+] as const;
+
+function PageLink({ page }: { page: (typeof pages)[number] }) {
+  return page.label === "Work"
+    ? <Link to={page.to}>{page.label}</Link>
+    : <NavLink to={page.to} end>{page.label}</NavLink>;
+}
 
 export function Nav() {
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState<"about" | "resume" | "">("");
+  const brand = useRef<HTMLAnchorElement>(null);
+  const navigating = useRef(false);
 
-  const border = open ? "border-red-600" : "border-gray-600";
+  useEffect(() => {
+    const desktop = window.matchMedia(desktopMedia);
+    const closeOnDesktop = (event: MediaQueryListEvent) => {
+      if (event.matches) setOpen(false);
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
 
-  function close(menu: "about" | "resume" | "" = "") {
+  function selectPage(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    navigating.current = true;
     setOpen(false);
-    setActive(menu);
+  }
+
+  function restoreMenuFocus(event: Event) {
+    if (navigating.current) {
+      event.preventDefault();
+      navigating.current = false;
+    } else if (window.matchMedia(desktopMedia).matches) {
+      event.preventDefault();
+      brand.current?.focus();
+    }
   }
 
   return (
-    <main>
-      <div className="flex-1 font-mono">
-        <div
-          className={`lg:px-6 py-2 my-2 px-4 border-b-2 ${border} flex items-center justify-between`}
-        >
-          <div>
-            <h1
-              className="text-black hover:text-red-500"
-              onClick={() => close()}
-            >
-              <Link className="a-no-style" to="/">
-                Gracias
-              </Link>
-            </h1>
-          </div>
-
-          <div className="inline lg:hidden mt-1 ml-2">
-            <button
-              type="button"
-              className="bg-transparent border-0 p-0 m-0"
-              aria-label="Toggle menu"
-              onClick={() => setOpen((value) => !value)}
-            >
-              <i
-                className={`fa ${open ? "fa-times float-right" : "fa-bars"} fa-lg cursor-pointer`}
-              />
-            </button>
-          </div>
-
-          <nav className="hidden cursor-pointer items-center gap-4 lg:flex">
-            <Link
-              className={`a-no-style border-b-2 border-transparent leading-none hover:border-red-400 ${active === "about" ? "border-red-400" : ""}`}
-              onClick={() => close("about")}
-              to="/about"
-            >
-              About
-            </Link>
-            <a
-              target="_blank"
-              rel="noreferrer"
-              className="a-no-style border-b-2 border-transparent leading-none hover:border-red-400"
-              href="/images/graciasc.pdf"
-              download
-            >
-              Resume
-            </a>
-            <div className="ml-1 flex items-center gap-2">
-              <a
-                target="_blank"
-                rel="noreferrer"
-                className="a-no-style flex h-9 w-9 items-center justify-center"
-                href="https://github.com/graciasc"
-                aria-label="GitHub"
-              >
-                <i
-                  className="fa fa-github fa-2x text-black hover:text-gray-700"
-                  aria-hidden="true"
-                />
-              </a>
-              <a
-                target="_blank"
-                rel="noreferrer"
-                className="a-no-style flex h-9 w-9 items-center justify-center"
-                href="https://www.linkedin.com/in/gracias-claude/"
-                aria-label="LinkedIn"
-              >
-                <i
-                  className="fa fa-linkedin-square fa-2x text-blue-600 hover:text-blue-800"
-                  aria-hidden="true"
-                />
-              </a>
-            </div>
-          </nav>
+    <header className="site-header">
+      <div className="shell header-inner">
+        <Link ref={brand} to="/v2" className="brand" aria-label="Gracias Claude — Portfolio V2 home">
+          <span className="brand-mark" aria-hidden="true">gc<span>.</span></span>
+          <span className="brand-label">GRACIAS CLAUDE</span>
+          <span className="brand-version" aria-hidden="true">V2</span>
+        </Link>
+        <nav className="desktop-nav" aria-label="Primary">
+          {pages.map((page) => <PageLink key={page.to} page={page} />)}
+        </nav>
+        <div className="desktop-contact">
+          <Button asChild variant="outline">
+            <a href="https://www.linkedin.com/in/gracias-claude/" target="_blank" rel="noreferrer">Get in touch <ArrowUpRight size={16} aria-hidden="true" /></a>
+          </Button>
         </div>
+        <Dialog.Root open={open} onOpenChange={setOpen}>
+          <Dialog.Trigger asChild>
+            <Button className="mobile-menu-trigger" variant="outline" size="icon" aria-label="Open navigation"><Menu size={21} aria-hidden="true" /></Button>
+          </Dialog.Trigger>
+          <Dialog.Portal>
+            <Dialog.Overlay className="menu-overlay" />
+            <Dialog.Content className="menu-sheet" aria-describedby={undefined} onCloseAutoFocus={restoreMenuFocus}>
+              <div className="menu-heading">
+                <Dialog.Title>Navigation</Dialog.Title>
+                <Dialog.Close asChild><Button variant="outline" size="icon" aria-label="Close navigation"><X size={21} aria-hidden="true" /></Button></Dialog.Close>
+              </div>
+              <nav aria-label="Mobile" className="menu-links">
+                {pages.map((page) => (
+                  <Link key={page.to} to={page.to} onClick={selectPage}>{page.label} <ArrowUpRight size={22} aria-hidden="true" /></Link>
+                ))}
+              </nav>
+              <Button asChild variant="outline">
+                <a href="https://www.linkedin.com/in/gracias-claude/" target="_blank" rel="noreferrer">Get in touch <ArrowUpRight size={17} aria-hidden="true" /></a>
+              </Button>
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
       </div>
-
-      {open && (
-        <div className="px-3 font-mono grid">
-          <nav className="cursor-pointer block">
-            <ul>
-              <li
-                className={`table border-transparent border-b-2 hover:border-red-400 ${active === "about" ? "border-red-400" : ""}`}
-              >
-                <Link
-                  onClick={() => close("about")}
-                  className="a-no-style"
-                  to="/about"
-                >
-                  About
-                </Link>
-              </li>
-              <li
-                className={`table border-transparent border-b-2 hover:border-red-400 ${active === "resume" ? "border-red-400" : ""}`}
-              >
-                <a
-                  onClick={() => close("resume")}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="a-no-style"
-                  href="/images/graciasc.pdf"
-                  download
-                >
-                  Resume
-                </a>
-              </li>
-            </ul>
-          </nav>
-        </div>
-      )}
-    </main>
+    </header>
   );
 }
