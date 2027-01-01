@@ -37,6 +37,31 @@ test("the gallery leads to three illustrated, shareable project pages", async ({
   }
 });
 
+test("browser Back returns focus to the project link that opened the detail", async ({ page }) => {
+  await page.goto("/v2#work");
+  const origin = page.getByRole("link", { name: "Project details: Utah Quality Heating & Cooling" });
+  await origin.click();
+  await expect(page.getByRole("heading", { name: "Utah Quality Heating & Cooling.", level: 1 })).toBeVisible();
+  await page.goBack();
+  await expect(origin).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Visit site: Utah Quality Heating & Cooling (new tab)" })).toBeFocused();
+});
+
+test("the V2 header link remains reachable with a 32px default font at 320px", async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 728 });
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 32 } });
+  await page.goto("/");
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe("32px");
+  const v2 = page.getByRole("banner").getByRole("link", { name: "V2" });
+  await expect(v2).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await v2.click();
+  await expect(page.getByRole("heading", { name: "Gracias Claude." })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test("a direct project link has metadata and copies its exact address", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const response = await page.goto("/v2/projects/utah-quality-heating-cooling");

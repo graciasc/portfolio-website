@@ -24,7 +24,7 @@ export function usePageMotion(scope: RefObject<HTMLElement | null>) {
         clearProps: "opacity,transform",
       }, 0);
       if (lines.length) {
-        intro.from(lines, { x: 12, duration: 0.95, stagger: 0.12, clearProps: "transform" }, 0.09);
+        intro.from(lines, { y: 12, duration: 0.95, stagger: 0.12, clearProps: "transform" }, 0.09);
         intro.from("[data-signal-frame]", {
           opacity: 0,
           clipPath: "inset(0 100% 0 0)",

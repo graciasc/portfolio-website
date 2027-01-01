@@ -1,6 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
-import { isRouteErrorResponse, Link, Links, matchRoutes, Meta, Outlet, Scripts, ScrollRestoration, useLocation } from "react-router";
+import { isRouteErrorResponse, Link, Links, matchRoutes, Meta, Outlet, Scripts, ScrollRestoration, useLocation, useNavigationType } from "react-router";
 import { Footer } from "./components/Footer";
 import { LegacyNav } from "./components/legacy-nav";
 import { Nav } from "./components/Nav";
@@ -16,24 +16,31 @@ export const links: Route.LinksFunction = () => [
 
 const versionRoutes = [{ path: "/v2/*" }];
 
-function isRedesigned(pathname: string) {
-  return matchRoutes(versionRoutes, pathname) !== null;
-}
-
 function useNavigationFocus() {
-  const { hash, key } = useLocation();
-  const previousKey = useRef(key);
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const previousLocation = useRef(location);
 
   useEffect(() => {
-    if (previousKey.current === key) return;
-    previousKey.current = key;
-    const target = hash === "#work" ? "work" : "main-content";
+    const previous = previousLocation.current;
+    previousLocation.current = location;
+    if (previous.key === location.key) return;
+
+    if (navigationType === "POP") {
+      const origin = previous.state?.projectOrigin;
+      if (origin?.key === location.key) {
+        document.getElementById(origin.id)?.focus({ preventScroll: true });
+      }
+      return;
+    }
+
+    const target = location.hash === "#work" ? "work" : "main-content";
     document.getElementById(target)?.focus({ preventScroll: true });
-  }, [hash, key]);
+  }, [location, navigationType]);
 }
 
 export function Layout({ children }: { children: ReactNode }) {
-  const redesigned = isRedesigned(useLocation().pathname);
+  const redesigned = matchRoutes(versionRoutes, useLocation().pathname) !== null;
   useNavigationFocus();
 
   return (
@@ -69,7 +76,7 @@ export default function App() {
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const notFound = isRouteErrorResponse(error) && error.status === 404;
-  const home = isRedesigned(useLocation().pathname) ? "/v2" : "/";
+  const home = matchRoutes(versionRoutes, useLocation().pathname) ? "/v2" : "/";
 
   return (
     <main id="main-content" tabIndex={-1} className="shell inner-page">

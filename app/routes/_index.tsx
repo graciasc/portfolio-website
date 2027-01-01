@@ -1,6 +1,6 @@
 import { ArrowDownRight, ArrowRight } from "lucide-react";
 import { useRef } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { ProjectLink, ProjectPreview } from "~/components/project-preview";
 import { SignalGraphic } from "~/components/signal-graphic";
 import { Button } from "~/components/ui/button";
@@ -17,6 +17,7 @@ export function meta() {
 }
 
 export default function Home() {
+  const { key } = useLocation();
   const scope = useRef<HTMLElement>(null);
   usePageMotion(scope);
 
@@ -46,24 +47,32 @@ export default function Home() {
           </div>
           <span className="work-count" aria-hidden="true">[ {String(projects.length).padStart(2, "0")} PROJECTS ]</span>
         </div>
-        {projects.map((project) => (
-          <article className="project-row" data-project-row key={project.slug} aria-labelledby={`title-${project.slug}`}>
-            <div className="project-copy">
-              <p className="eyebrow project-kicker" data-row-copy><span>{project.number}</span> / {project.category}</p>
-              <h3 id={`title-${project.slug}`} data-row-copy>{project.title}</h3>
-              <p className="project-description" data-row-copy>{project.description}</p>
-              <div className="button-row">
-                <Button asChild variant="ghost">
-                  <Link to={projectPath(project.slug)} aria-label={`Project details: ${project.title}`}>
-                    Project details <ArrowRight size={17} aria-hidden="true" />
-                  </Link>
-                </Button>
-                <ProjectLink project={project} />
+        {projects.map((project) => {
+          const detailsId = `details-${project.slug}`;
+          return (
+            <article className="project-row" data-project-row key={project.slug} aria-labelledby={`title-${project.slug}`}>
+              <div className="project-copy">
+                <p className="eyebrow project-kicker" data-row-copy><span>{project.number}</span> / {project.category}</p>
+                <h3 id={`title-${project.slug}`} data-row-copy>{project.title}</h3>
+                <p className="project-description" data-row-copy>{project.description}</p>
+                <div className="button-row">
+                  <Button asChild variant="ghost">
+                    <Link
+                      id={detailsId}
+                      to={projectPath(project.slug)}
+                      state={{ projectOrigin: { key, id: detailsId } }}
+                      aria-label={`Project details: ${project.title}`}
+                    >
+                      Project details <ArrowRight size={17} aria-hidden="true" />
+                    </Link>
+                  </Button>
+                  <ProjectLink project={project} />
+                </div>
               </div>
-            </div>
-            <ProjectPreview project={project} />
-          </article>
-        ))}
+              <ProjectPreview project={project} />
+            </article>
+          );
+        })}
       </section>
     </main>
   );
