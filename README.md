@@ -42,3 +42,5 @@ To enable the GitHub deployment workflow, create an app-scoped deploy token and 
 ```
 
 The workflow deploys from `main` only after checks pass on that commit. If the old Fly GitHub integration is still active, use one deployment mechanism to avoid duplicate releases.
+
+Vercel’s automatic Git deployments are disabled in `vercel.json`. Pull requests are verified by GitHub Actions; production runs on Fly.io.
