@@ -1,4 +1,4 @@
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { useRef, useState, type MouseEvent } from "react";
 import { Link, NavLink } from "react-router";
 
@@ -9,6 +9,7 @@ export function LegacyNav() {
   function closeOnNavigate(event: MouseEvent<HTMLAnchorElement>) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     setOpen(false);
+    if (open && event.currentTarget.hasAttribute("download")) toggle.current?.focus();
   }
 
   return (
@@ -28,11 +29,24 @@ export function LegacyNav() {
         aria-expanded={open}
         onClick={() => setOpen((expanded) => !expanded)}
       >
-        {open ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
+        <svg width="18" height="16" viewBox="0 0 18 16" aria-hidden="true" fill="currentColor">
+          {open ? (
+            <>
+              <rect x=".5" y="6.45" width="17" height="3.1" rx=".7" transform="rotate(45 9 8)" />
+              <rect x=".5" y="6.45" width="17" height="3.1" rx=".7" transform="rotate(-45 9 8)" />
+            </>
+          ) : (
+            <>
+              <rect y=".5" width="18" height="3" rx=".75" />
+              <rect y="6.5" width="18" height="3" rx=".75" />
+              <rect y="12.5" width="18" height="3" rx=".75" />
+            </>
+          )}
+        </svg>
       </button>
       <nav id="legacy-navigation" aria-label="Primary" className="legacy-links">
         <NavLink to="/about" onClick={closeOnNavigate}>About</NavLink>
-        <a href="/images/graciasc.pdf">Resume</a>
+        <a href="/images/graciasc.pdf" download onClick={closeOnNavigate}>Resume</a>
         <a className="legacy-social" href="https://github.com/graciasc" target="_blank" rel="noreferrer" aria-label="GitHub">
           <svg width="30" height="32" viewBox="0 0 1664 1792" fill="currentColor" aria-hidden="true">
             <path d="M640 1216q0 40-12.5 82t-43 76-72.5 34-72.5-34-43-76-12.5-82 12.5-82 43-76 72.5-34 72.5 34 43 76 12.5 82zM1280 1216q0 40-12.5 82t-43 76-72.5 34-72.5-34-43-76-12.5-82 12.5-82 43-76 72.5-34 72.5 34 43 76 12.5 82zM1440 1216q0-120-69-204t-187-84q-41 0-195 21-71 11-157 11t-157-11q-152-21-195-21-118 0-187 84t-69 204q0 88 32 153.5t81 103 122 60 140.5 29.5 149.5 7h168q82 0 149-7t140-29.5 122-60 81-103 32-153.5zM1664 1040q0 207-61 331-38 77-105.5 133t-141 86-170 47.5-171.5 22-167 4.5q-78 0-142-3t-147.5-12.5-152.5-30-137-51.5-121-81-86-115q-62-123-62-331 0-237 136-396-27-82-27-170 0-116 51-218 108 0 190 39.5t189 123.5q147-35 309-35 148 0 280 32 105-82 187-121t189-39q51 102 51 218 0 87-27 168 136 160 136 398z" />

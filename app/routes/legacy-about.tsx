@@ -10,7 +10,9 @@ export default function LegacyAbout() {
   return (
     <main id="main-content" tabIndex={-1} className="legacy-about">
       <div className="legacy-about-intro">
-        <img className="legacy-portrait" src="/images/gracias.webp" alt="Gracias Claude" width={960} height={640} />
+        <div className="legacy-portrait-frame">
+          <img className="legacy-portrait" src="/images/gracias.jpg" alt="Gracias Claude" width={5760} height={3840} />
+        </div>
         <div className="legacy-about-copy">
           <h1>Hello World!</h1>
           <p>I have a desire to excel and continuously improve in my work. Learn more about my journey below.</p>
