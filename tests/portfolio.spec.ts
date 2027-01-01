@@ -1,36 +1,65 @@
 import { expect, test } from "@playwright/test";
 
 const projects = [
-  ["Fern Mortgage", "fern-mortgage", "https://fern-mortgage.fly.dev/"],
-  ["Rediscover Sports", "rediscover-sports", "https://rediscoversports.com/"],
-  ["Utah Quality Heating & Cooling", "utah-quality-heating-cooling", "https://uqhc.fly.dev/v2"],
+  ["Fern Mortgage", "fern-mortgage", "fern-mortgage.fly.dev", "https://fern-mortgage.fly.dev/"],
+  ["Rediscover Sports", "rediscover-sports", "rediscoversports.com", "https://rediscoversports.com/"],
+  ["Utah Quality Heating & Cooling", "utah-quality-heating-cooling", "uqhc.fly.dev/v2", "https://uqhc.fly.dev/v2"],
 ] as const;
 
 test("the original header opens V2 and V1 returns to the original", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "I’ll Help You Build Your Dream" })).toBeVisible();
-  await page.getByRole("banner").getByRole("link", { name: "V2" }).click();
+  await expect(page.getByRole("heading", { name: "I'll Help You Build Your Dream" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Coming Soon!" })).toHaveCount(2);
+  const banner = page.getByRole("banner");
+  await expect(banner.getByRole("link", { name: "Resume" })).toHaveAttribute("href", "/images/graciasc.pdf");
+  await expect(banner.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", "https://github.com/graciasc");
+  await banner.getByRole("link", { name: "V2" }).click();
   await expect(page).toHaveURL(/\/v2$/);
   await expect(page.getByRole("heading", { name: "Gracias Claude." })).toBeVisible();
   await page.getByRole("link", { name: "V1", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "I’ll Help You Build Your Dream" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "I'll Help You Build Your Dream" })).toBeVisible();
 });
 
-test("the gallery leads to three illustrated, shareable project pages", async ({ page }) => {
+test("V1 keeps the original mobile menu, portrait, and resume PDF", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page).toHaveTitle("Gracias's Portfolio");
+  await expect(page.getByRole("link", { name: "V2" })).toBeInViewport();
+  await expect(page.getByRole("link", { name: "About" })).toBeHidden();
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await expect(page.getByRole("link", { name: "Resume" })).toHaveAttribute("href", "/images/graciasc.pdf");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Open navigation" })).toBeFocused();
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await page.getByRole("link", { name: "About" }).click();
+  await expect(page.getByRole("heading", { name: "Hello World!" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Gracias Claude" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Tools I’ve worked with" }).getByRole("listitem")).toHaveCount(9);
+  await expect(page.getByRole("link", { name: "About" })).toBeHidden();
+});
+
+test("the gallery leads to three illustrated, shareable project pages", async ({ page, context }) => {
   await page.goto("/v2");
   await page.getByRole("link", { name: "Explore work" }).click();
   await expect(page).toHaveURL(/\/v2#work$/);
 
-  for (const [name, slug, liveUrl] of projects) {
+  for (const [name, slug, address, liveUrl] of projects) {
     const card = page.getByRole("article", { name });
-    const picture = card.getByRole("img");
+    const previewName = `${address} — Open ${name} (new tab)`;
+    const preview = card.getByRole("link", { name: previewName, exact: true });
+    const picture = preview.getByRole("img");
     await picture.scrollIntoViewIfNeeded();
-    await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
-    await expect(card.locator('a[target="_blank"]')).toHaveAttribute("href", liveUrl);
+    await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1200);
+    await expect(preview).toHaveAttribute("href", liveUrl);
+    await context.route(liveUrl, (route) => route.fulfill({ status: 200, body: "External project" }));
+    const [site] = await Promise.all([page.waitForEvent("popup"), picture.click()]);
+    await expect(site).toHaveURL(liveUrl);
+    await site.close();
     await card.getByRole("link", { name: `Project details: ${name}` }).click();
     await expect(page).toHaveURL(new RegExp(`/v2/projects/${slug}$`));
     await expect(page.getByRole("heading", { name: `${name}.`, level: 1 })).toBeVisible();
     await expect(page.getByRole("heading", { name: "What it does" })).toBeVisible();
+    await expect(page.getByRole("link", { name: previewName, exact: true })).toHaveAttribute("href", liveUrl);
     await page.getByRole("link", { name: "Selected work" }).click();
     await expect(page).toHaveURL(/\/v2#work$/);
     await expect(page.getByRole("heading", { name: "Selected work." })).toBeInViewport();
@@ -60,6 +89,12 @@ test("the V2 header link remains reachable with a 32px default font at 320px", a
   await v2.click();
   await expect(page.getByRole("heading", { name: "Gracias Claude." })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: "Work" }).click();
+  const heading = page.getByRole("heading", { name: "Selected work." });
+  await expect(heading).toBeInViewport();
+  const headerBounds = await page.getByRole("banner").boundingBox();
+  expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(headerBounds!.y + headerBounds!.height);
 });
 
 test("a direct project link has metadata and copies its exact address", async ({ page, context }) => {
@@ -74,11 +109,15 @@ test("a direct project link has metadata and copies its exact address", async ({
 });
 
 test("legacy and V2 URLs work directly and unknown URLs return HTTP 404", async ({ request, page }) => {
-  for (const [path, title] of [["/about", "Hello World!"], ["/resume", "Resume"], ["/v2/about", "Hello, I’m Gracias."], ["/v2/resume", "Resume."]]) {
+  for (const [path, title] of [["/about", "Hello World!"], ["/resume", "Resume page"], ["/v2/about", "Hello, I’m Gracias."], ["/v2/resume", "Resume."]]) {
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
     await expect(page.getByRole("heading", { name: title, level: 1, exact: true })).toBeVisible();
   }
+  const fern = await request.get("/v2/projects/fern-mortgage");
+  const fernHtml = await fern.text();
+  expect(fernHtml).toContain('property="og:image" content="https://portfolio-website-9-paiq.fly.dev/images/projects/fern.webp"');
+  expect(fernHtml).toContain('property="og:image:alt" content="Fern Mortgage in dark mode');
   const resume = await request.get("/images/graciasc.pdf");
   expect(resume.headers()["content-type"]).toContain("application/pdf");
   const oldHome = await request.get("/home", { maxRedirects: 0 });

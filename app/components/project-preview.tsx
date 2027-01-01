@@ -8,19 +8,22 @@ export function ProjectPreview({ project, priority = false }: { project: Project
 
   return (
     <figure className="project-preview" data-project={project.slug} data-project-preview>
-      <div className="preview-bar" aria-hidden="true">
-        <span className="preview-dots"><i /><i /><i /></span>
-        <span><Globe2 size={12} /> {address}</span>
-      </div>
-      <div className="preview-image">
-        <img
-          src={project.image}
-          alt={project.imageAlt}
-          {...projectImageSize}
-          loading={priority ? "eager" : "lazy"}
-          fetchPriority={priority ? "high" : undefined}
-        />
-      </div>
+      <a className="preview-link" href={project.url} target="_blank" rel="noreferrer" aria-label={`${address} — Open ${project.title} (new tab)`}>
+        <div className="preview-bar">
+          <span className="preview-dots" aria-hidden="true"><i /><i /><i /></span>
+          <span><Globe2 size={12} aria-hidden="true" /> {address}</span>
+          <ArrowUpRight size={15} className="preview-arrow" aria-hidden="true" />
+        </div>
+        <div className="preview-image">
+          <img
+            src={project.image}
+            alt={project.imageAlt}
+            {...projectImageSize}
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : undefined}
+          />
+        </div>
+      </a>
     </figure>
   );
 }

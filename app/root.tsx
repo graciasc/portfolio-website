@@ -1,4 +1,5 @@
 import { ArrowLeft } from "lucide-react";
+import { ThemeProvider } from "next-themes";
 import { useEffect, useRef, type ReactNode } from "react";
 import { isRouteErrorResponse, Link, Links, matchRoutes, Meta, Outlet, Scripts, ScrollRestoration, useLocation, useNavigationType } from "react-router";
 import { Footer } from "./components/Footer";
@@ -9,6 +10,7 @@ import type { Route } from "./+types/root";
 import "@fontsource-variable/azeret-mono";
 import "@fontsource-variable/space-grotesk";
 import "./app.css";
+import "./legacy.css";
 
 export const links: Route.LinksFunction = () => [
   { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
@@ -44,25 +46,21 @@ export function Layout({ children }: { children: ReactNode }) {
   useNavigationFocus();
 
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content={redesigned ? "#121410" : "#ffffff"} />
+        {!redesigned ? <meta name="theme-color" content="#ffffff" /> : null}
         <Meta />
         <Links />
       </head>
       <body className={redesigned ? "v2-site" : "legacy-site"}>
-        <a className="skip-link" href="#main-content">Skip to content</a>
-        {redesigned ? <Nav /> : <LegacyNav />}
-        {children}
-        {redesigned ? <Footer /> : (
-          <footer className="legacy-footer">
-            <span>Made by <strong>Gracias</strong></span>
-            <a href="https://github.com/graciasc" target="_blank" rel="noreferrer">GitHub</a>
-            <a href="https://www.linkedin.com/in/gracias-claude/" target="_blank" rel="noreferrer">LinkedIn</a>
-          </footer>
-        )}
+        <ThemeProvider attribute="data-portfolio-theme" storageKey="portfolio-theme" enableColorScheme={false}>
+          <a className="skip-link" href="#main-content">Skip to content</a>
+          {redesigned ? <Nav /> : <LegacyNav />}
+          {children}
+          {redesigned ? <Footer /> : <footer className="legacy-footer">Made by <span>Gracias</span></footer>}
+        </ThemeProvider>
         <ScrollRestoration />
         <Scripts />
       </body>

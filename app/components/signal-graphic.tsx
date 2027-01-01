@@ -1,7 +1,7 @@
 export function SignalGraphic() {
   return (
     <div className="signal-frame" data-signal-frame aria-hidden="true">
-      <div className="signal-meta"><span>FIG. 01 / SIGNAL STUDY</span><span>40.76° N</span></div>
+      <div className="signal-meta"><span>FIG. 01 / SIGNAL STUDY</span><span className="signal-coordinate">40.76° N</span></div>
       <div className="signal-art" data-signal-art>
         <svg viewBox="0 0 440 364" fill="none">
           <defs>
@@ -9,9 +9,9 @@ export function SignalGraphic() {
               <path d="M22 0H0v22" stroke="currentColor" stroke-opacity=".12" />
             </pattern>
             <radialGradient id="signal-center">
-              <stop stopColor="#e5fa50" stopOpacity=".48" />
-              <stop offset=".72" stopColor="#c0d62f" stopOpacity=".1" />
-              <stop offset="1" stopColor="#c0d62f" stopOpacity="0" />
+              <stop stopColor="currentColor" stopOpacity=".34" />
+              <stop offset=".72" stopColor="currentColor" stopOpacity=".08" />
+              <stop offset="1" stopColor="currentColor" stopOpacity="0" />
             </radialGradient>
           </defs>
           <path fill="url(#signal-grid)" d="M22 6h396v352H22z" />
@@ -31,8 +31,8 @@ export function SignalGraphic() {
             <path d="m207 182 13-13 13 13-13 13z" fill="currentColor" />
           </g>
           <g fill="currentColor">
-            <circle cx="319" cy="94" r="4.5" />
-            <circle cx="115" cy="223" r="3.2" />
+            <circle cx="319" cy="94" r="4.5" className="signal-beacon" />
+            <circle cx="115" cy="223" r="3.2" className="signal-beacon" />
             <circle cx="275" cy="265" r="2.8" />
             <circle cx="197" cy="77" r="2" />
           </g>

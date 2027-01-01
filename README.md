@@ -1,6 +1,6 @@
 # Gracias Claude — Portfolio
 
-The original portfolio remains at `/`. The header’s **V2** link opens the redesigned portfolio at `/v2`, with individual share links under `/v2/projects/`. The original `/about`, `/resume`, and resume PDF URLs still work.
+The original portfolio remains at `/`. The header’s **V2** link opens the redesigned portfolio at `/v2`, with individual share links under `/v2/projects/`. Project screenshots open their live sites. V2 follows your system’s light or dark mode until you choose a theme with the header button. The original `/about`, `/resume`, and resume PDF URLs still work.
 
 ## Develop and verify
 

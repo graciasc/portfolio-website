@@ -8,7 +8,7 @@ const projects = [
     features: ["Buyer interview and budget estimates", "Side-by-side illustrative mortgage offers", "Sample verification and pre-approval flows"],
     note: "Use made-up details in the demo. It does not check credit, contact lenders, or issue a pre-approval.",
     image: "/images/projects/fern.webp",
-    imageAlt: "Fern Mortgage comparison homepage with a photo of a house and a Start comparing button.",
+    imageAlt: "Fern Mortgage in dark mode, showing a house photo and the Start comparing button.",
     url: "https://fern-mortgage.fly.dev/",
     action: "Open demo",
   },
