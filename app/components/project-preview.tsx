@@ -7,14 +7,14 @@ export function ProjectPreview({ project, priority = false }: { project: Project
   const address = pathname === "/" ? host : `${host}${pathname}`;
 
   return (
-    <figure className="project-preview" data-project={project.slug} data-project-preview>
+    <figure className="project-preview" data-project={project.slug}>
       <a className="preview-link" href={project.url} target="_blank" rel="noreferrer" aria-label={`${address} — Open ${project.title} (new tab)`}>
         <div className="preview-bar">
           <span className="preview-dots" aria-hidden="true"><i /><i /><i /></span>
           <span><Globe2 size={12} aria-hidden="true" /> {address}</span>
           <ArrowUpRight size={15} className="preview-arrow" aria-hidden="true" />
         </div>
-        <div className="preview-image">
+        <div className="preview-image" data-preview-media>
           <img
             src={project.image}
             alt={project.imageAlt}

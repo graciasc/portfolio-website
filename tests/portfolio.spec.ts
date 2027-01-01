@@ -15,7 +15,7 @@ test("the original header opens V2 and V1 returns to the original", async ({ pag
   await expect(banner.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", "https://github.com/graciasc");
   await banner.getByRole("link", { name: "V2" }).click();
   await expect(page).toHaveURL(/\/v2$/);
-  await expect(page.getByRole("heading", { name: "Gracias Claude." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Software for real life." })).toBeVisible();
   await page.getByRole("link", { name: "V1", exact: true }).click();
   await expect(page.getByRole("heading", { name: "I'll Help You Build Your Dream" })).toBeVisible();
 });
@@ -66,6 +66,30 @@ test("the gallery leads to three illustrated, shareable project pages", async ({
   }
 });
 
+test("the workbench and gallery reflow from desktop to tablet and phone", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1365, height: 900 });
+  await page.goto("/v2");
+  const hero = page.getByRole("heading", { name: "Software for real life.", level: 1 });
+  const workbench = page.getByRole("figure", { name: /The workbench/ });
+  const toolkit = page.getByRole("region", { name: "My toolkit" });
+  const gallery = page.getByRole("region", { name: "Selected work." });
+  const cards = gallery.getByRole("article");
+
+  await expect(workbench.getByText("workbench.ts", { exact: true })).toBeInViewport();
+  await expect(toolkit.getByRole("listitem").filter({ hasText: "TypeScript" })).toBeVisible();
+  expect((await workbench.boundingBox())!.x).toBeGreaterThan((await hero.boundingBox())!.x);
+  await expect.poll(() => cards.evaluateAll((items) => new Set(items.map((item) => Math.round(item.getBoundingClientRect().x))).size)).toBe(3);
+
+  await page.setViewportSize({ width: 900, height: 900 });
+  await expect.poll(() => cards.evaluateAll((items) => new Set(items.map((item) => Math.round(item.getBoundingClientRect().x))).size)).toBe(2);
+
+  await page.setViewportSize({ width: 320, height: 728 });
+  await expect.poll(() => cards.evaluateAll((items) => new Set(items.map((item) => Math.round(item.getBoundingClientRect().x))).size)).toBe(1);
+  expect((await workbench.boundingBox())!.y).toBeGreaterThan((await hero.boundingBox())!.y);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test("browser Back returns focus to the project link that opened the detail", async ({ page }) => {
   await page.goto("/v2#work");
   const origin = page.getByRole("link", { name: "Project details: Utah Quality Heating & Cooling" });
@@ -87,7 +111,7 @@ test("the V2 header link remains reachable with a 32px default font at 320px", a
   await expect(v2).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await v2.click();
-  await expect(page.getByRole("heading", { name: "Gracias Claude." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Software for real life." })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByRole("dialog").getByRole("link", { name: "Work" }).click();
@@ -95,6 +119,35 @@ test("the V2 header link remains reachable with a 32px default font at 320px", a
   await expect(heading).toBeInViewport();
   const headerBounds = await page.getByRole("banner").boundingBox();
   expect((await heading.boundingBox())!.y).toBeGreaterThanOrEqual(headerBounds!.y + headerBounds!.height);
+});
+
+test("enlarged text keeps the editor footer and backward keyboard focus visible", async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 728 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Page.setFontSizes", { fontSizes: { standard: 32, fixed: 32 } });
+  await page.goto("/v2");
+  await page.evaluate(async () => { await document.fonts.ready; });
+
+  const editor = page.locator(".workbench-editor");
+  const encoding = (await editor.getByText("UTF-8", { exact: true }).boundingBox())!;
+  const editorBounds = (await editor.boundingBox())!;
+  const stamp = (await page.getByText("BUILT IN UTAH", { exact: false }).boundingBox())!;
+  expect(encoding.x + encoding.width).toBeLessThanOrEqual(editorBounds.x + editorBounds.width);
+  expect(stamp.y).toBeGreaterThanOrEqual(editorBounds.y + editorBounds.height);
+
+  for (const [nextPreview, previousAction] of [
+    ["rediscoversports.com — Open Rediscover Sports (new tab)", "Open demo: Fern Mortgage (new tab)"],
+    ["uqhc.fly.dev/v2 — Open Utah Quality Heating & Cooling (new tab)", "Open app: Rediscover Sports (new tab)"],
+  ]) {
+    await page.getByRole("link", { name: nextPreview }).focus();
+    await page.keyboard.press("Shift+Tab");
+    const action = page.getByRole("link", { name: previousAction });
+    await expect(action).toBeFocused();
+    await expect(action).toBeInViewport();
+    const header = (await page.getByRole("banner").boundingBox())!;
+    expect((await action.boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height);
+  }
 });
 
 test("a direct project link has metadata and copies its exact address", async ({ page, context }) => {
@@ -141,7 +194,7 @@ test("mobile V2 navigation traps focus, closes on Escape, and fits a 320px viewp
   await page.goto("/");
   await page.getByRole("link", { name: "V2" }).click();
   const trigger = page.getByRole("button", { name: "Open navigation" });
-  await expect(page.getByRole("heading", { name: "Gracias Claude." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Software for real life." })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await trigger.click();
   const menu = page.getByRole("dialog", { name: "Navigation" });
@@ -157,6 +210,8 @@ test("mobile V2 navigation traps focus, closes on Escape, and fits a 320px viewp
   await menu.getByRole("link", { name: "Work" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("region", { name: "Selected work." })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "fern-mortgage.fly.dev — Open Fern Mortgage (new tab)" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Project details: Fern Mortgage" })).toBeFocused();
   await trigger.click();
@@ -180,9 +235,34 @@ test("reduced motion removes the running animation without hiding content", asyn
   await expect.poll(() => progress.evaluate((node) => node.getBoundingClientRect().width)).toBeGreaterThan(20);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(() => progress.evaluate((node) => node.getBoundingClientRect().width)).toBe(0);
-  await expect(page.getByRole("heading", { name: "Gracias Claude." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Software for real life." })).toBeVisible();
   await expect(page.getByRole("link", { name: "Project details: Fern Mortgage" })).toBeVisible();
+  await expect(page.getByRole("figure", { name: /The workbench/ }).getByText("workbench.ts", { exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Gracias Claude." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Software for real life." })).toBeVisible();
   expect(await progress.evaluate((node) => node.getBoundingClientRect().width)).toBe(0);
+});
+
+test("the editor tilt follows changes to reduced motion while the pointer stays over it", async ({ page }) => {
+  await page.setViewportSize({ width: 1365, height: 900 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/v2");
+  await expect(page.getByRole("button", { name: "Dark mode" })).toBeEnabled();
+  const workbench = page.getByRole("figure", { name: /The workbench/ });
+  const editor = workbench.locator("[data-workbench-tilt]");
+  const bounds = (await editor.boundingBox())!;
+  await page.mouse.move(bounds.x + bounds.width * 0.84, bounds.y + bounds.height * 0.25);
+  await expect.poll(() => editor.evaluate((node) => getComputedStyle(node).transform)).toMatch(/^matrix3d\(/);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(editor).toHaveCSS("transform", "none");
+  const inside = { x: bounds.x + bounds.width * 0.15, y: bounds.y + bounds.height * 0.75 };
+  await page.mouse.move(inside.x, inside.y);
+  await expect(editor).toHaveCSS("transform", "none");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect.poll(async () => {
+    await page.mouse.move(inside.x + 2, inside.y);
+    return editor.evaluate((node) => getComputedStyle(node).transform);
+  }).toMatch(/^matrix3d\(/);
+  await page.mouse.move(0, 0);
+  await expect(editor).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
 });
